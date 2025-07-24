@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "285788065764",
+    "project_id": "whatsapp-bloc-5f477",
+    "storage_bucket": "whatsapp-bloc-5f477.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:285788065764:android:f1295ebccc4210b13001f1",
+        "android_client_info": {
+          "package_name": "com.example.whatsapp_bloc"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAlsJ9j2hlEeM0MksVZwblClD9CNlYbIBc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,30 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "whatsapp-bloc-5f477",
+          "appId": "1:285788065764:android:f1295ebccc4210b13001f1",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "ios": {
+        "default": {
+          "projectId": "whatsapp-bloc-5f477",
+          "appId": "1:285788065764:ios:32d75911642719863001f1",
+          "uploadDebugSymbols": false,
+          "fileOutput": "ios/Runner/GoogleService-Info.plist"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "whatsapp-bloc-5f477",
+          "configurations": {
+            "android": "1:285788065764:android:f1295ebccc4210b13001f1",
+            "ios": "1:285788065764:ios:32d75911642719863001f1"
+          }
+        }
+      }
+    }
+  }
+}
