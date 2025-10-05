@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:whatsapp_bloc/app_const/app_colors.dart';
-import 'package:whatsapp_bloc/infrastructure/services/hive_services/hive_services.dart';
+import 'package:whatsapp_bloc/app_management/bloc/user_bloc/user_bloc.dart';
 import 'package:whatsapp_bloc/views/chat_screen/chat_screen.dart';
 import 'package:whatsapp_bloc/views/settings_screen/settings_screen.dart';
 import 'package:whatsapp_bloc/views/status_screen/status_screen.dart';
 
 import '../../generated/assets.dart';
-import '../../infrastructure/config/network_configuration/network_configuration.dart';
-import '../../utils/Utils/utils.dart';
+
 
 class BottomNaviBar extends StatefulWidget {
   const BottomNaviBar({super.key});
@@ -18,15 +16,19 @@ class BottomNaviBar extends StatefulWidget {
 }
 
 class _BottomNaviBarState extends State<BottomNaviBar> {
+  late UserBloc userBloc;
+
   @override
   void initState() {
     super.initState();
-    context.read<NetWorkConfiguration>().checkConnectionRealTime();
+    // context.read<NetWorkConfiguration>().checkConnectionRealTime();
+    // final userBloc = context.read<UserBloc>();
+    // NetWorkConfiguration.monitorNetwork(userBloc);
   }
 
   int currentIndex = 0;
   List<Widget> _pages = [
-    StatusScreen(),
+   StatusScreen(),
     ChatScreen(),
     ChatScreen(),
     ChatScreen(),

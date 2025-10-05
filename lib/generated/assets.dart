@@ -4,6 +4,7 @@ class Assets {
 
   static const String imagesDownload = 'assets/images/download.png';
   static const String imagesIcon = 'assets/images/Icon.png';
+  static const String imagesRectangle = 'assets/images/Rectangle.png';
   static const String imagesShape = 'assets/images/Shape.png';
   static const String imagesShape1 = 'assets/images/Shape1.png';
   static const String imagesShape2 = 'assets/images/Shape2.png';

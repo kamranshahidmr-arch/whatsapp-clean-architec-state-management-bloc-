@@ -34,6 +34,16 @@ class Utils {
     );
   }
 
+  static Future routineNaviHelper({
+    required BuildContext context,
+    required Route route,
+  }) async {
+    return await Navigator.push(
+      context,
+      route,
+    );
+  }
+
   static Future naviHelperReplace(BuildContext context, Widget screen) async {
     return await Navigator.pushReplacement(
       context,
@@ -62,10 +72,11 @@ class Utils {
     );
   }
 
-  ///collections
-  static final userCollection = "user";
-
-  /// hive boxes
-  static final userSessionBox = "userSessionBox";
-  static final userDataBox = "userDataBox";
+  static String getChatId(String uid1, String uid2) {
+    if (uid1.compareTo(uid2) < 0) {
+      return "${uid1}_$uid2";
+    } else {
+      return "${uid2}_$uid1";
+    }
+  }
 }

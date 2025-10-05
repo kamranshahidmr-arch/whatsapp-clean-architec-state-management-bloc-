@@ -7,11 +7,13 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:whatsapp_bloc/app_const/app_colors.dart';
 import 'package:whatsapp_bloc/app_management/bloc/user_bloc/user_bloc.dart';
 import 'package:whatsapp_bloc/custom_widgets/custom_text_form_field.dart';
+import 'package:whatsapp_bloc/infrastructure/config/network_configuration/network_configuration.dart';
 import 'package:whatsapp_bloc/utils/enums/enums.dart';
 import 'package:whatsapp_bloc/utils/extensions/extensions.dart';
 import 'package:whatsapp_bloc/views/settings_screen/edit_profile_screen/qr_scanner_screen.dart';
 import 'package:whatsapp_bloc/views/settings_screen/edit_profile_screen/widgets/custom_edit_profile_container.dart';
 
+import '../../../infrastructure/models/user_model/user_model.dart';
 import '../../../utils/Utils/utils.dart';
 
 class EditProfileScreen extends StatefulWidget {
@@ -44,29 +46,10 @@ class _EditProfileScreenState extends State<EditProfileScreen>
 
     Future.microtask(() {
       final userBloc = context.read<UserBloc>();
-      userBloc.stream.listen((state) {
-        if (state is UserNetworkState) {
-          if (state.networkStatus != "Online") {
-            userBloc.add(FetchUserEvent(uid: user!.uid));
-          }
-        }
-        return;
-      });
-
-      // if (user != null) {
-      //   context.read<UserBloc>().add(FetchUserEvent(uid: user!.uid));
-      // }
+      // NetWorkConfiguration.monitorNetwork(userBloc);
+      context.read<UserBloc>().add(FetchUserEvent(uid: user!.uid));
     });
   }
-
-  // void _onQRViewCreated(QRViewController controller) {
-  //   this.controller = controller;
-  //   controller.scannedDataStream.listen((scanData) {
-  //     setState(() {
-  //       result = scanData;
-  //     });
-  //   });
-  // }
 
   @override
   void dispose() {
@@ -88,139 +71,141 @@ class _EditProfileScreenState extends State<EditProfileScreen>
           Utils.hideLoader(context);
           Utils.showToast(message: state.errorMessage);
         } else if (state is UserNetworkState) {
-          Utils.showToast(
-            message: state.networkStatus!,
-            color: AppColors.greenColor,
+          debugPrint(
+            "Network Status from edit profile: ${state.networkStatus}",
           );
         }
       },
       child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Padding(
-                  padding: 15.paddingHorizontal,
-                  child: GestureDetector(
-                    onTap: () {
-                      if (_isExiting) return;
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Padding(
+                    padding: 15.paddingHorizontal,
+                    child: GestureDetector(
+                      onTap: () {
+                        if (_isExiting) return;
 
-                      setState(() => _isExiting = true);
-                      _controller.reverse().then((_) {
-                        Navigator.pop(context);
-                      });
-                    },
-                    child:
-                        Row(
-                              children: [
-                                Icon(
-                                  Icons.arrow_back_ios,
-                                  color: AppColors.blueColor,
-                                ),
-                                Text(
-                                  "Settings",
-                                  style: context.bodyMedium!.copyWith(
+                        setState(() => _isExiting = true);
+                        _controller.reverse().then((_) {
+                          Navigator.pop(context);
+                        });
+                      },
+                      child:
+                          Row(
+                                children: [
+                                  Icon(
+                                    Icons.arrow_back_ios,
                                     color: AppColors.blueColor,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
                                   ),
-                                ),
-                              ],
+                                  Text(
+                                    "Settings",
+                                    style: context.bodyMedium!.copyWith(
+                                      color: AppColors.blueColor,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              )
+                              .animate(controller: _controller)
+                              .fade(duration: 500.ms)
+                              .slideX(begin: -0.5),
+                    ),
+                  ),
+                  Padding(
+                    padding: 20.paddingHorizontal + 10.paddingVertical,
+                    child:
+                        Text(
+                              "Edit Profile",
+                              style: context.displayMedium!.copyWith(
+                                color: AppColors.blackColor,
+                              ),
                             )
                             .animate(controller: _controller)
                             .fade(duration: 500.ms)
-                            .slideX(begin: -0.5),
+                            .slideY(begin: -0.5),
                   ),
-                ),
-                Padding(
-                  padding: 20.paddingHorizontal + 10.paddingVertical,
-                  child:
-                      Text(
-                            "Edit Profile",
-                            style: context.displayMedium!.copyWith(
-                              color: AppColors.blackColor,
-                            ),
+                ],
+              ),
+              BlocBuilder<UserBloc, UserState>(
+                buildWhen: (_, current) => current is UserFetched,
+                builder: (context, state) {
+                  if (state is! UserFetched) {
+                    return const SizedBox.shrink();
+                  }
+                  final userModel = state.userModel;
+                  final userImagePickedLocal = state.imageFile;
+                  if (userModel == null) return const SizedBox.shrink();
+                  final userImage = userModel.userImage;
+                  final userName = userModel.userName;
+                  final phoneNumber = userModel.phoneNumber;
+                  final description = userModel.description;
+                  if (userImagePickedLocal != null) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      uploadPicture(context, userImagePickedLocal);
+                    });
+                  }
+
+                  return Column(
+                    children: [
+                      CustomEditProfileContainer(
+                            onTap: () => showPicture(context, userModel.uId),
+                            onEditPressed: () =>
+                                showForEditName(context, userName),
+                            imageUrl: userImage,
+                            userName: userName,
+                            isLocalImage: userImagePickedLocal != null,
+                            localImagePath: userImagePickedLocal?.path,
                           )
                           .animate(controller: _controller)
                           .fade(duration: 500.ms)
-                          .slideY(begin: -0.5),
-                ),
-              ],
-            ),
-            BlocBuilder<UserBloc, UserState>(
-              buildWhen: (_, current) => current is UserFetched,
-              builder: (context, state) {
-                if (state is! UserFetched) {
-                  return const SizedBox.shrink();
-                }
-                final userModel = state.userModel;
-                final userImagePickedLocal = state.imageFile;
-                final userImage = userModel!.userImage;
-                final userName = userModel.userName;
-                final phoneNumber = userModel.phoneNumber;
-                final description = userModel.description;
-                if (userImagePickedLocal != null) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    uploadPicture(context, userImagePickedLocal);
-                  });
-                }
-
-                return Column(
-                  children: [
-                    CustomEditProfileContainer(
-                          onTap: () => showPicture(context, userModel.uId),
-                          onEditPressed: () =>
-                              showForEditName(context, userName),
-                          imageUrl: userImage,
-                          userName: userName,
-                          isLocalImage: userImagePickedLocal != null,
-                          localImagePath: userImagePickedLocal?.path,
-                        )
-                        .animate(controller: _controller)
-                        .fade(duration: 500.ms)
-                        .slideY(begin: 0.5),
-                    20.height,
-                    CustomEditProfileContainer(
-                          phoneNumber: phoneNumber,
-                          editProfileType: EditProfileType.onPhoneNumber,
-                        )
-                        .animate(controller: _controller)
-                        .fade(duration: 500.ms)
-                        .slideX(begin: -0.5),
-                    20.height,
-                    CustomEditProfileContainer(
-                          onTap: () {
-                            showForEditDescription(context, description);
+                          .slideY(begin: 0.5),
+                      20.height,
+                      CustomEditProfileContainer(
+                            phoneNumber: phoneNumber,
+                            editProfileType: EditProfileType.onPhoneNumber,
+                          )
+                          .animate(controller: _controller)
+                          .fade(duration: 500.ms)
+                          .slideX(begin: -0.5),
+                      20.height,
+                      CustomEditProfileContainer(
+                            onTap: () {
+                              showForEditDescription(context, description);
+                            },
+                            description: description,
+                            editProfileType: EditProfileType.onDescription,
+                          )
+                          .animate(controller: _controller)
+                          .fade(duration: 500.ms)
+                          .slideX(begin: 0.5),
+                      if (userModel.deviceToken != null &&
+                          userModel.deviceToken!.isNotEmpty) ...[
+                        30.height,
+                        QrImageView(
+                          data: userModel.uId ?? "",
+                          version: QrVersions.auto,
+                          size: 150.0,
+                          backgroundColor: Colors.white,
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            Utils.naviHelper(context, QRScannerScreen());
                           },
-                          description: description,
-                          editProfileType: EditProfileType.onDescription,
-                        )
-                        .animate(controller: _controller)
-                        .fade(duration: 500.ms)
-                        .slideX(begin: 0.5),
-                    if (userModel.deviceToken != null &&
-                        userModel.deviceToken!.isNotEmpty) ...[
-                      30.height,
-                      QrImageView(
-                        data: userModel.uId!,
-                        version: QrVersions.auto,
-                        size: 150.0,
-                        backgroundColor: Colors.white,
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          Utils.naviHelper(context, QRScannerScreen());
-                        },
-                        child: Text("Or want to scan qr"),
-                      ),
+                          child: Text("Or want to scan qr"),
+                        ),
+                      ],
                     ],
-                  ],
-                );
-              },
-            ),
-          ],
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -256,20 +241,32 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                       Navigator.pop(context);
                       return;
                     }
+
                     final userModel = state is UserFetched
                         ? state.userModel
                         : null;
-                    FocusScope.of(context).unfocus();
-                    if (userModel != null) {
-                      context.read<UserBloc>().add(
-                        UpdateUserEvent(
-                          userModel: userModel.copyWith(
-                            userName: textEditingController.text,
-                          ),
-                        ),
+                    if (userModel == null) {
+                      Utils.showToast(message: "User not found");
+                      debugPrint(
+                        "Sending user update with uId: ${userModel?.uId}",
                       );
+                      return;
                     }
-                    Navigator.pop(context);
+                    ;
+
+                    FocusScope.of(context).unfocus();
+
+                    final formattedText = Utils.capitalizeFirstLetter(
+                      textEditingController.text,
+                    );
+                    context.read<UserBloc>().add(
+                      UpdateUserEvent(
+                        userModel: userModel.copyWith(userName: formattedText),
+                      ),
+                    );
+                    Future.delayed(Duration(milliseconds: 100), () {
+                      if (mounted) Navigator.pop(context);
+                    });
                   },
                   isUpdateField: IsUpdateField.yes,
                   controller: textEditingController,
@@ -316,6 +313,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                     final userModel = state is UserFetched
                         ? state.userModel
                         : null;
+
                     FocusScope.of(context).unfocus();
                     if (userModel != null) {
                       context.read<UserBloc>().add(

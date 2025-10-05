@@ -8,21 +8,28 @@ import 'package:whatsapp_bloc/utils/enums/enums.dart';
 
 class CustomTextFormField extends StatelessWidget {
   final String? hintText;
+  final FocusNode? focusNode;
   final TextEditingController controller;
   final String? Function(String?)? validator;
   final void Function(String)? onChanged;
   final VoidCallback? onTap;
+  final VoidCallback? onMsgSend;
+  final VoidCallback? onDocumentSend;
   final bool onEyeIcon;
   final bool isPasswordField;
   final bool isConfirmPasswordField;
   final bool isNumberField;
+  final bool isMsgSend;
   final IsUpdateField? isUpdateField;
 
   const CustomTextFormField({
     super.key,
     required this.controller,
     this.onEyeIcon = false,
+    this.isMsgSend = false,
     this.onChanged,
+    this.focusNode,
+    this.onMsgSend,
     this.hintText,
     this.validator,
     this.isPasswordField = false,
@@ -30,6 +37,7 @@ class CustomTextFormField extends StatelessWidget {
     this.isNumberField = false,
     this.isUpdateField = IsUpdateField.no,
     this.onTap,
+    this.onDocumentSend,
   });
 
   @override
@@ -53,6 +61,35 @@ class CustomTextFormField extends StatelessWidget {
               suffixIcon: GestureDetector(
                 onTap: onTap,
                 child: Icon(Icons.done, color: AppColors.greenColor),
+              ),
+              hintText: hintText,
+            ),
+          )
+        : isUpdateField == IsUpdateField.messageField
+        ? TextFormField(
+      focusNode: focusNode,
+            onChanged: onChanged,
+            controller: controller,
+            decoration: InputDecoration(
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(30),
+                borderSide: BorderSide(
+                  color: AppColors.greyColor.withValues(alpha: 0.5),
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(30),
+                borderSide: BorderSide(
+                  color: AppColors.greyColor.withValues(alpha: 0.5),
+                  width: 2,
+                ),
+              ),
+              suffixIcon: IconButton(
+                icon: Icon(
+                  isMsgSend ? Icons.send : Icons.file_copy_outlined,
+                  color: AppColors.blueColor,
+                ),
+                onPressed: isMsgSend ? onMsgSend : onDocumentSend,
               ),
               hintText: hintText,
             ),

@@ -22,6 +22,11 @@ android {
         jvmTarget = JavaVersion.VERSION_11.toString()
     }
 
+    // Add this buildFeatures block to enable BuildConfig
+    buildFeatures {
+        buildConfig = true
+    }
+
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.example.whatsapp_bloc"

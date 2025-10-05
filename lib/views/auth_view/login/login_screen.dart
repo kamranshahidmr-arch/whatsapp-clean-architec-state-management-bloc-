@@ -26,20 +26,16 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final TextEditingController emailController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
 
-  final TextEditingController passwordController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
 
-  @override
-  void initState() {
-    super.initState();
-    context.read<NetWorkConfiguration>().checkConnectionRealTime();
-  }
+
 
   @override
   void dispose() {
-    emailController.dispose();
-    passwordController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
@@ -70,8 +66,8 @@ class _LoginScreenState extends State<LoginScreen> {
             color: AppColors.greenColor,
           );
           Utils.naviHelper(context, BottomNaviBar());
-          emailController.clear();
-          passwordController.clear();
+          _emailController.clear();
+          _passwordController.clear();
           context.read<TextFormFieldProvider>().clearFields();
         } else if (state is UserErrorState) {
           Utils.hideLoader(context);
@@ -89,7 +85,7 @@ class _LoginScreenState extends State<LoginScreen> {
               CustomTextFormField(
                 onChanged: (value) =>
                     context.read<TextFormFieldProvider>().setEmail(value),
-                controller: emailController,
+                controller: _emailController,
                 hintText: "Enter your email",
               ),
               30.height,
@@ -98,7 +94,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 onEyeIcon: true,
                 onChanged: (value) =>
                     context.read<TextFormFieldProvider>().setPassword(value),
-                controller: passwordController,
+                controller: _passwordController,
                 hintText: "Enter your password",
               ),
               10.height,
@@ -144,10 +140,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       } else {
                         context.read<UserBloc>().add(
                           SignInUserEvent(
-                            email: emailController.text,
-                            password: passwordController.text,
+                            email: _emailController.text,
+                            password: _passwordController.text,
                           ),
                         );
+
                       }
                     },
                     label: "Login",
@@ -167,8 +164,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   TextButton(
                     onPressed: () {
-                      emailController.clear();
-                      passwordController.clear();
+                      _emailController.clear();
+                      _passwordController.clear();
                       context.read<TextFormFieldProvider>().clearFields();
 
                       Utils.naviHelper(context, SignUpScreen());

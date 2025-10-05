@@ -14,7 +14,6 @@ class ImagePickerServices {
 
       if (image == null) return null;
       return File(image.path);
-
     } on PlatformException catch (e) {
       debugPrint('Platform Exception: ${e.code} - ${e.message}');
       if (e.code == 'channel-error') {

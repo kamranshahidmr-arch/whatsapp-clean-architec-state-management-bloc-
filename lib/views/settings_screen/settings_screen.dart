@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:whatsapp_bloc/app_const/app_colors.dart';
+import 'package:whatsapp_bloc/app_const/app_strings.dart';
 import 'package:whatsapp_bloc/app_management/bloc/user_bloc/user_bloc.dart';
 import 'package:whatsapp_bloc/infrastructure/services/auth_services/auth_services.dart';
 import 'package:whatsapp_bloc/infrastructure/services/hive_services/hive_services.dart';
@@ -60,7 +61,10 @@ class _SettingsScreenState extends State<SettingsScreen>
           onPressed: () {
             getIt.get<AuthServices>().logOut();
             Utils.naviHelperReplace(context, LoginScreen());
-            HiveServices.deleteData("userSession", Utils.userSessionBox);
+            HiveServices.deleteData<String>(
+              "userSession",
+              AppStrings.userSessionBox,
+            );
           },
           icon: Icon(Icons.logout),
         ),

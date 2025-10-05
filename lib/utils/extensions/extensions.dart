@@ -19,6 +19,34 @@ extension SizedBoxExtension on num {
   SizedBox get height => SizedBox(height: toDouble());
 }
 
+extension PaddingExentsionOnWidget on Widget {
+  Padding allPadding(num value) =>
+      Padding(padding: EdgeInsets.all(value.toDouble()), child: this);
+
+  Padding symmetricPadding({num horizontal = 0, num vertical = 0}) => Padding(
+    padding: EdgeInsets.symmetric(
+      horizontal: horizontal.toDouble(),
+      vertical: vertical.toDouble(),
+    ),
+    child: this,
+  );
+
+  Padding onlyPadding({
+    num left = 0,
+    num right = 0,
+    num top = 0,
+    num bottom = 0,
+  }) => Padding(
+    padding: EdgeInsets.only(
+      left: left.toDouble(),
+      right: right.toDouble(),
+      top: top.toDouble(),
+      bottom: bottom.toDouble(),
+    ),
+    child: this,
+  );
+}
+
 extension PaddingExtension on num {
   EdgeInsets get paddingAll => EdgeInsets.all(toDouble());
 

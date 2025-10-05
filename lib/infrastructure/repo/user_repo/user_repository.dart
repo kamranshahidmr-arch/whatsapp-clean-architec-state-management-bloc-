@@ -9,4 +9,6 @@ abstract class UserRepository {
   Future<void> updateUser(UserModel userModel);
 
   Stream<List<UserModel>> getAllUsersExceptCurrent(String currentUserId);
+  Stream<List<UserModel>> getAllUsers();
+
 }

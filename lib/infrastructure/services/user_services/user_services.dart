@@ -2,13 +2,14 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:whatsapp_bloc/infrastructure/models/user_model/user_model.dart';
 import 'package:whatsapp_bloc/infrastructure/repo/user_repo/user_repository.dart';
 
+import '../../../app_const/app_strings.dart';
 import '../../../utils/Utils/utils.dart';
 
 class UserServices extends UserRepository {
   @override
   Future<void> createUser(UserModel userModel) async {
     return await FirebaseFirestore.instance
-        .collection(Utils.userCollection)
+        .collection(AppStrings.userCollection)
         .doc(userModel.uId.toString())
         .set(userModel.toJson(uId: userModel.uId.toString()));
   }
@@ -16,7 +17,7 @@ class UserServices extends UserRepository {
   @override
   Stream<UserModel> getUser(String uid) {
     return FirebaseFirestore.instance
-        .collection(Utils.userCollection)
+        .collection(AppStrings.userCollection)
         .doc(uid)
         .snapshots()
         .map((event) {
@@ -27,7 +28,7 @@ class UserServices extends UserRepository {
   @override
   Future<void> updateUser(UserModel userModel) async {
     return await FirebaseFirestore.instance
-        .collection(Utils.userCollection)
+        .collection(AppStrings.userCollection)
         .doc(userModel.uId.toString())
         .set(userModel.toJson(uId: userModel.uId.toString()));
   }
@@ -35,8 +36,20 @@ class UserServices extends UserRepository {
   @override
   Stream<List<UserModel>> getAllUsersExceptCurrent(currentUserId) {
     return FirebaseFirestore.instance
-        .collection(Utils.userCollection)
+        .collection(AppStrings.userCollection)
         .where("uId", isNotEqualTo: currentUserId)
+        .snapshots()
+        .map((snapshot) {
+          return snapshot.docs.map((doc) {
+            return UserModel.fromJson(doc.data() as Map<String, dynamic>);
+          }).toList();
+        });
+  }
+
+  @override
+  Stream<List<UserModel>> getAllUsers() {
+    return FirebaseFirestore.instance
+        .collection(AppStrings.userCollection)
         .snapshots()
         .map((snapshot) {
           return snapshot.docs.map((doc) {

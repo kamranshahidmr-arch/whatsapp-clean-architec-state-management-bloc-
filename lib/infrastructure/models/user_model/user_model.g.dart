@@ -8,7 +8,7 @@ part of 'user_model.dart';
 
 class UserModelAdapter extends TypeAdapter<UserModel> {
   @override
-  final int typeId = 1;
+  final int typeId = 0;
 
   @override
   UserModel read(BinaryReader reader) {
@@ -24,13 +24,15 @@ class UserModelAdapter extends TypeAdapter<UserModel> {
       userEmail: fields[5] as String?,
       phoneNumber: fields[6] as String?,
       deviceToken: fields[7] as String?,
+      status: fields[8] as bool?,
+      lastOnline: fields[9] as DateTime?,
     );
   }
 
   @override
   void write(BinaryWriter writer, UserModel obj) {
     writer
-      ..writeByte(7)
+      ..writeByte(9)
       ..writeByte(1)
       ..write(obj.uId)
       ..writeByte(2)
@@ -44,7 +46,11 @@ class UserModelAdapter extends TypeAdapter<UserModel> {
       ..writeByte(6)
       ..write(obj.phoneNumber)
       ..writeByte(7)
-      ..write(obj.deviceToken);
+      ..write(obj.deviceToken)
+      ..writeByte(8)
+      ..write(obj.status)
+      ..writeByte(9)
+      ..write(obj.lastOnline);
   }
 
   @override

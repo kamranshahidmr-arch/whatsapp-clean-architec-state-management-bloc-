@@ -1,6 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
-
 import 'package:bloc/bloc.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:equatable/equatable.dart';
@@ -9,6 +9,8 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:meta/meta.dart';
 import 'package:qr_code_scanner_plus/qr_code_scanner_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:whatsapp_bloc/app_const/app_colors.dart';
 import 'package:whatsapp_bloc/infrastructure/config/network_configuration/network_configuration.dart';
 import 'package:whatsapp_bloc/infrastructure/models/user_model/user_model.dart';
 import 'package:whatsapp_bloc/infrastructure/services/%20cloudinary_services/cloudinary_services.dart';
@@ -17,6 +19,7 @@ import 'package:whatsapp_bloc/infrastructure/services/hive_services/hive_service
 import 'package:whatsapp_bloc/infrastructure/services/image_picker_services/image_picker_services.dart';
 import 'package:whatsapp_bloc/infrastructure/services/user_services/user_services.dart';
 
+import '../../../../app_const/app_strings.dart';
 import '../../../utils/Utils/utils.dart';
 
 part 'user_event.dart';
@@ -68,12 +71,12 @@ class UserBloc extends Bloc<UserEvent, UserState> {
             },
           );
       final userCapitalizeName = Utils.capitalizeFirstLetter(event.userName);
-      final deviceToken = await FirebaseMessaging.instance.getToken();
-      if (deviceToken == null || deviceToken.isEmpty) {
-        return;
-      }
+      final messaging = FirebaseMessaging.instance;
+      await messaging.requestPermission(alert: true, badge: true, sound: true);
+      final deviceToken = await messaging.getToken();
+      debugPrint("FCM Token: $deviceToken");
       final userModel = UserModel(
-        deviceToken: deviceToken,
+        deviceToken: "",
         uId: userCredential.user!.uid,
         userName: userCapitalizeName,
         userEmail: event.email,
@@ -89,6 +92,7 @@ class UserBloc extends Bloc<UserEvent, UserState> {
     } on TimeoutException catch (e) {
       emit(UserErrorState(errorMessage: "Time out ${e.message}"));
     } catch (e) {
+      debugPrint("Error creating user: $e");
       emit(UserErrorState(errorMessage: "An unexpected error occurred."));
     }
   }
@@ -109,10 +113,10 @@ class UserBloc extends Bloc<UserEvent, UserState> {
               );
             },
           );
-      HiveServices.putData(
+      HiveServices.putData<String>(
         "userSession",
         userCredential.user!.uid,
-        Utils.userSessionBox,
+        AppStrings.userSessionBox,
       );
       emit(UserLoggedInState());
     } on FirebaseAuthException catch (e) {
@@ -128,25 +132,21 @@ class UserBloc extends Bloc<UserEvent, UserState> {
     try {
       if (state is UserNetworkState &&
           (state as UserNetworkState).networkStatus != "Online") {
-        final userModelMap = HiveServices.getData(
+        final userModel = HiveServices.getData<UserModel>(
           "userModel",
-          Utils.userDataBox,
+          AppStrings.userDataBox,
         );
+        debugPrint("User data from hive: ${userModel?.toJson().toString()}");
 
-        if (userModelMap is Map) {
-          final userModelFromHive = UserModel.fromJson(
-            Map<String, dynamic>.from(userModelMap),
-          );
-          emit(UserFetched(userModel: userModelFromHive));
-        } else {
-          emit(
-            UserErrorState(errorMessage: "Invalid user data format in Hive."),
-          );
-        }
+        emit(UserFetched(userModel: userModel));
       }
       emit(UserLoadingState());
       final userModel = await userServices.getUser(event.uid).first;
-      HiveServices.putData("userModel", userModel.toJson(), Utils.userDataBox);
+      HiveServices.putData<UserModel>(
+        "userModel",
+        userModel,
+        AppStrings.userDataBox,
+      );
       emit(UserFetched(userModel: userModel));
     } catch (e) {
       debugPrint("Error fetching user: $e");
@@ -159,24 +159,42 @@ class UserBloc extends Bloc<UserEvent, UserState> {
     Emitter<UserState> emit,
   ) async {
     try {
+      final currentUserId = (state is UserFetched
+          ? (state as UserFetched).userModel?.uId
+          : null);
+
+      final updatedUser = event.userModel.copyWith(uId: currentUserId);
+
       if (!netWorkConfiguration.isStreamOnline) {
-        emit(UserErrorState(errorMessage: "No internet connection."));
+        if (updatedUser.uId == null || updatedUser.uId!.isEmpty) {
+          debugPrint("Missing UID, not saving offline update.");
+          emit(
+            UserErrorState(
+              errorMessage: "Missing user ID, cannot store offline update.",
+            ),
+          );
+          return;
+        }
+
+        final prefs = await SharedPreferences.getInstance();
+        final data = updatedUser.toJson();
+        prefs.setString('pendingUserUpdate', jsonEncode(data));
+        final prefData = prefs.getString("pendingUserUpdate");
+        debugPrint("User update saved for offline sync: $prefData");
         return;
       }
+
       emit(UserLoadingState());
-      await userServices.updateUser(event.userModel);
-      emit(UserFetched(userModel: event.userModel));
+      await userServices.updateUser(updatedUser);
+      emit(UserFetched(userModel: updatedUser));
     } catch (e) {
-      emit(UserErrorState(errorMessage: "An unexpected error occurred."));
+      debugPrint("Error updating user: $e");
+      emit(UserErrorState(errorMessage: "An unexpected error occurred. $e"));
     }
   }
 
   void _pickImageEvent(PickImageEvent event, Emitter<UserState> emit) async {
     try {
-      if (!netWorkConfiguration.isStreamOnline) {
-        emit(UserErrorState(errorMessage: "No internet connection."));
-        return;
-      }
       final file = await imagePickerServices.pickImage(
         onCamera: event.onCamera,
       );
@@ -247,9 +265,9 @@ class UserBloc extends Bloc<UserEvent, UserState> {
     Emitter<UserState> emit,
   ) {
     if (!event.isOnline) {
-      emit(UserNetworkState(networkStatus: "No internet connect"));
+      Utils.showToast(message: "Offline");
     } else {
-      emit(UserNetworkState(networkStatus: "Online"));
+      Utils.showToast(message: "Online", color: AppColors.greenColor);
     }
   }
 
@@ -259,7 +277,7 @@ class UserBloc extends Bloc<UserEvent, UserState> {
   ) async {
     try {
       final userDoc = await FirebaseFirestore.instance
-          .collection(Utils.userCollection)
+          .collection(AppStrings.userCollection)
           .doc(event.scannedData)
           .get();
 
@@ -271,15 +289,11 @@ class UserBloc extends Bloc<UserEvent, UserState> {
           Navigator.of(event.context).pop();
           Utils.showToast(message: "Uid ${event.scannedData}");
         }
-        // emit(UserScanSuccess(userDoc.data()!));
       } else {
         debugPrint("No user found with this QR code.");
-        // emit(UserScanFailure("No user found with this QR code."));
       }
     } catch (e) {
       debugPrint("Failed to fetch user: $e");
-
-      // emit(UserScanFailure("Failed to fetch user: $e"));
     }
   }
 
@@ -289,16 +303,38 @@ class UserBloc extends Bloc<UserEvent, UserState> {
   ) async {
     try {
       if (!netWorkConfiguration.isStreamOnline) {
-        emit(UserErrorState(errorMessage: "No internet connection."));
-        return;
-      }
-      emit(UserLoadingState());
-      final users = await userServices
-          .getAllUsersExceptCurrent(event.currentUserId)
-          .first;
+        emit(UserLoadingState());
+        final raw = HiveServices.getData<dynamic>(
+          "getUser",
+          AppStrings.getUsersBox,
+        );
+        final prefData = raw == null ? null : (raw as List).cast<UserModel>();
 
-      emit(UserFetched(users: users));
+        if (prefData != null) {
+          emit(UserFetched(users: prefData));
+        } else {
+          emit(UserErrorState(errorMessage: "No cached users available."));
+        }
+        return;
+      } else {
+        emit(UserLoadingState());
+        await emit.forEach<List<UserModel>>(
+          userServices.getAllUsersExceptCurrent(event.currentUserId),
+          onData: (users) {
+            HiveServices.putData<dynamic>(
+              "getUser",
+              users,
+              AppStrings.getUsersBox,
+            );
+
+            return UserFetched(users: users);
+          },
+          onError: (_, __) =>
+              UserErrorState(errorMessage: "Error loading users"),
+        );
+      }
     } catch (e) {
+      debugPrint("Error fetching all users: $e");
       emit(UserErrorState(errorMessage: "An unexpected error occurred."));
     }
   }

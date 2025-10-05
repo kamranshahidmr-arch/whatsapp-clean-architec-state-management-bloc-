@@ -1,7 +1,11 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:whatsapp_bloc/app_management/bloc/user_bloc/user_bloc.dart';
+import 'package:whatsapp_bloc/utils/enums/enums.dart';
+import 'package:whatsapp_bloc/utils/navigation_transitions/navigation_transitions.dart';
+import 'package:whatsapp_bloc/views/chat_screen/user_chat.dart';
 import 'package:whatsapp_bloc/views/chat_screen/widgets/chat_list_tile.dart';
 
 import '../../utils/Utils/utils.dart';
@@ -31,7 +35,10 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("Chat Screen")),
+      appBar: AppBar(
+        title: Text("Chat Screen"),
+        automaticallyImplyLeading: false,
+      ),
       body: _getBody(context),
     );
   }
@@ -39,9 +46,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget _getBody(BuildContext context) {
     return BlocListener<UserBloc, UserState>(
       listener: (context, state) {
-        if (state is UserLoadingState) {
-          Utils.showLoader(context);
-        } else if (state is UserFetched) {
+        if (state is UserFetched) {
           Utils.hideLoader(context);
         } else if (state is UserErrorState) {
           Utils.hideLoader(context);
@@ -50,24 +55,52 @@ class _ChatScreenState extends State<ChatScreen> {
       },
       child: Column(
         children: [
-          BlocBuilder<UserBloc, UserState>(
-            builder: (context, state) {
-              final usersModel = state is UserFetched ? state.users : [];
-              return ListView.builder(
-                shrinkWrap: true,
-                itemCount: usersModel?.length,
-                itemBuilder: (context, index) {
-                  final eachUser = usersModel?[index];
-                  if (eachUser == null) {
-                    return const Text("No yser found");
-                  }
-                  return ChatListTile(
-                    imageUrl: eachUser.userImage,
-                    userName: eachUser.userName,
+          Expanded(
+            child: BlocBuilder<UserBloc, UserState>(
+              builder: (context, state) {
+                if (state is UserLoadingState) {
+                  return ListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: 6,
+                    itemBuilder: (_, __) => Utils.shimmerEffect(
+                      ChatListTile(listTileType: ListTileType.onLoadingTile),
+                    ),
                   );
-                },
-              );
-            },
+                }
+                final usersModel = state is UserFetched ? state.users : [];
+                if (usersModel == null) return SizedBox.shrink();
+                return ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: usersModel.length,
+                  itemBuilder: (context, index) {
+                    final eachUser = usersModel[index];
+
+                    if (eachUser == null) {
+                      return const Text("No user found");
+                    }
+                    return ChatListTile(
+                      onTap: () {
+                        Utils.routineNaviHelper(
+                          route: NavigationTransitions.slideRight(
+                            UserChat(
+                              userImage: eachUser.userImage != null,
+                              imageUrl: eachUser.userImage,
+                              receiverId: eachUser.uId,
+                              userName: eachUser.userName,
+                            ),
+                          ),
+                          context: context,
+                        );
+                      },
+                      isUserImage: eachUser.userImage != null,
+                      imageUrl: eachUser.userImage,
+                      userName: eachUser.userName,
+                    );
+                  },
+                );
+              },
+            ),
           ),
         ],
       ),
