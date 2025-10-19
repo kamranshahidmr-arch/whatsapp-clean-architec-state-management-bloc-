@@ -38,10 +38,7 @@ class Utils {
     required BuildContext context,
     required Route route,
   }) async {
-    return await Navigator.push(
-      context,
-      route,
-    );
+    return await Navigator.push(context, route);
   }
 
   static Future naviHelperReplace(BuildContext context, Widget screen) async {
@@ -77,6 +74,23 @@ class Utils {
       return "${uid1}_$uid2";
     } else {
       return "${uid2}_$uid1";
+    }
+  }
+
+  static String getLastSeenText(DateTime? lastSeen) {
+    if (lastSeen == null) return "last seen recently";
+
+    final now = DateTime.now();
+    final difference = now.difference(lastSeen);
+
+    if (difference.inMinutes < 1) {
+      return "last seen just now";
+    } else if (difference.inMinutes < 60) {
+      return "last seen ${difference.inMinutes} min ago";
+    } else if (difference.inHours < 24) {
+      return "last seen at ${lastSeen.hour}:${lastSeen.minute.toString().padLeft(2, '0')}";
+    } else {
+      return "last seen on ${lastSeen.day}/${lastSeen.month}/${lastSeen.year}";
     }
   }
 }

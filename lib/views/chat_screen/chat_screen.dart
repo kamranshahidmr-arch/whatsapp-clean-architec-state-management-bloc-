@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
+import 'package:whatsapp_bloc/app_management/bloc/one_to_one_chat/cubits/chat/get_typing_status/get_typing_status_cubit.dart';
 import 'package:whatsapp_bloc/app_management/bloc/user_bloc/user_bloc.dart';
 import 'package:whatsapp_bloc/utils/enums/enums.dart';
 import 'package:whatsapp_bloc/utils/navigation_transitions/navigation_transitions.dart';
@@ -75,11 +76,33 @@ class _ChatScreenState extends State<ChatScreen> {
                   itemCount: usersModel.length,
                   itemBuilder: (context, index) {
                     final eachUser = usersModel[index];
-
                     if (eachUser == null) {
                       return const Text("No user found");
                     }
+
+                    final chatId = Utils.getChatId(
+                      eachUser.uId,
+                      FirebaseAuth.instance.currentUser!.uid,
+                    );
+                    context.read<GetTypingStatusCubit>().getUnSeenMessageCount(
+                      chatId,
+                      FirebaseAuth.instance.currentUser!.uid,
+                    );
+                    final unseenCounts = context
+                        .watch<GetTypingStatusCubit>()
+                        .state
+                        .unseenCounts;
+
+                    final unseenCount = unseenCounts[chatId] ?? 0;
+
+                    debugPrint(
+                      "Unseen count for ${eachUser.userName} ($chatId) is $unseenCount",
+                    );
+
                     return ChatListTile(
+                      unSeenCount: unseenCount,
+                      isUnSeen: unseenCount > 0,
+                      time: "2:15",
                       onTap: () {
                         Utils.routineNaviHelper(
                           route: NavigationTransitions.slideRight(
@@ -91,6 +114,9 @@ class _ChatScreenState extends State<ChatScreen> {
                             ),
                           ),
                           context: context,
+                        );
+                        context.read<GetTypingStatusCubit>().setIsActiveChat(
+                          true,
                         );
                       },
                       isUserImage: eachUser.userImage != null,

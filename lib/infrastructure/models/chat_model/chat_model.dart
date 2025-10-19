@@ -6,8 +6,7 @@ import '../user_model/user_model.dart';
 
 part 'chat_model.g.dart';
 
-ChatModel chatModelFromJson(String str) =>
-    ChatModel.fromJson(json.decode(str));
+ChatModel chatModelFromJson(String str) => ChatModel.fromJson(json.decode(str));
 
 String chatModelToJson(ChatModel data) =>
     json.encode(data.toJson(data.chatId.toString()));
@@ -26,11 +25,31 @@ class ChatModel {
   @HiveField(4)
   final List<TypingUserModel>? typingUsers;
 
+  @HiveField(5)
+  final int unSeenMessagesCount;
+
+  @HiveField(6)
+  final bool isSenderActive;
+
+  @HiveField(7)
+  final bool isReceiverActive;
+
+  @HiveField(8)
+  final String? senderId;
+
+  @HiveField(9)
+  final String? receiverId;
+
   ChatModel({
     this.chatId,
     this.lastMessage,
     this.lastMessageTime,
     this.typingUsers,
+    this.unSeenMessagesCount = 0,
+    this.isSenderActive = false,
+    this.isReceiverActive = false,
+    this.senderId,
+    this.receiverId,
   });
 
   ChatModel copyWith({
@@ -38,13 +57,22 @@ class ChatModel {
     String? lastMessage,
     DateTime? lastMessageTime,
     List<TypingUserModel>? typingUsers,
-  }) =>
-      ChatModel(
-        chatId: chatId ?? this.chatId,
-        lastMessage: lastMessage ?? this.lastMessage,
-        lastMessageTime: lastMessageTime ?? this.lastMessageTime,
-        typingUsers: typingUsers ?? this.typingUsers,
-      );
+    int? unSeenMessagesCount,
+    bool? isSenderActive,
+    bool? isReceiverActive,
+    String? senderId,
+    String? receiverId,
+  }) => ChatModel(
+    chatId: chatId ?? this.chatId,
+    lastMessage: lastMessage ?? this.lastMessage,
+    lastMessageTime: lastMessageTime ?? this.lastMessageTime,
+    typingUsers: typingUsers ?? this.typingUsers,
+    unSeenMessagesCount: unSeenMessagesCount ?? this.unSeenMessagesCount,
+    isSenderActive: isSenderActive ?? this.isSenderActive,
+    isReceiverActive: isReceiverActive ?? this.isReceiverActive,
+    senderId: senderId ?? this.senderId,
+    receiverId: receiverId ?? this.receiverId,
+  );
 
   factory ChatModel.fromJson(Map<String, dynamic> json) => ChatModel(
     chatId: json["chatId"],
@@ -54,8 +82,14 @@ class ChatModel {
         : null,
     typingUsers: json["typingUsers"] != null
         ? List<TypingUserModel>.from(
-        json["typingUsers"].map((x) => TypingUserModel.fromMap(x)))
+            json["typingUsers"].map((x) => TypingUserModel.fromMap(x)),
+          )
         : [],
+    unSeenMessagesCount: json["unSeenMessagesCount"] ?? 0,
+    isSenderActive: json["isSenderActive"] ?? false,
+    isReceiverActive: json["isReceiverActive"] ?? false,
+    senderId: json["senderId"],
+    receiverId: json["receiverId"],
   );
 
   Map<String, dynamic> toJson(chatId) => {
@@ -63,5 +97,10 @@ class ChatModel {
     "lastMessage": lastMessage,
     "lastMessageTime": lastMessageTime?.toIso8601String(),
     "typingUsers": typingUsers?.map((x) => x.toMap()).toList(),
+    "unSeenMessagesCount": unSeenMessagesCount,
+    "isSenderActive": isSenderActive,
+    "isReceiverActive": isReceiverActive,
+    "senderId": senderId,
+    "receiverId": receiverId,
   };
 }

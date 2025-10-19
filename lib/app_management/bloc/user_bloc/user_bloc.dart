@@ -74,8 +74,10 @@ class UserBloc extends Bloc<UserEvent, UserState> {
       final messaging = FirebaseMessaging.instance;
       await messaging.requestPermission(alert: true, badge: true, sound: true);
       final deviceToken = await messaging.getToken();
+
       debugPrint("FCM Token: $deviceToken");
       final userModel = UserModel(
+        isOnline: false,
         deviceToken: "",
         uId: userCredential.user!.uid,
         userName: userCapitalizeName,
@@ -113,6 +115,7 @@ class UserBloc extends Bloc<UserEvent, UserState> {
               );
             },
           );
+      NetWorkConfiguration.updateUserNetworkStatus(isOnline: true);
       HiveServices.putData<String>(
         "userSession",
         userCredential.user!.uid,

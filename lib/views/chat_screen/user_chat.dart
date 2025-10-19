@@ -16,7 +16,11 @@ import 'package:whatsapp_bloc/views/chat_screen/widgets/chat_bubble_custom.dart'
 import '../../app_management/bloc/one_to_one_chat/chat_bloc/chat_bloc.dart';
 import '../../app_management/bloc/one_to_one_chat/cubits/chat/add_message_list/add_message_list_cubit.dart';
 import '../../app_management/bloc/one_to_one_chat/cubits/chat/get_typing_status/get_typing_status_cubit.dart';
+import '../../app_management/bloc/one_to_one_chat/cubits/chat/get_typing_status/get_typing_status_state.dart';
 import '../../infrastructure/models/user_model/user_model.dart';
+import '../../infrastructure/services/chat_presence_manager/chat_presence_manager.dart';
+import '../../infrastructure/services/user_services/user_services.dart';
+import '../../main.dart';
 import '../../utils/Utils/utils.dart';
 import 'package:flutter_typing_indicator/flutter_typing_indicator.dart';
 
@@ -40,6 +44,7 @@ class UserChat extends StatefulWidget {
 
 class _UserChatState extends State<UserChat> {
   late TextEditingController _messageController;
+  late GetTypingStatusCubit typingCubit;
   late FocusNode _focusNode;
   final userId = FirebaseAuth.instance.currentUser!.uid;
   bool isMsgSend = false;
@@ -50,6 +55,15 @@ class _UserChatState extends State<UserChat> {
   void initState() {
     super.initState();
     final chatId = Utils.getChatId(widget.receiverId, userId);
+
+    context.read<ChatBloc>().chatServices.markMessagesAsSeen(chatId, userId);
+    ChatPresenceManager.setUserActive(
+      chatId: chatId,
+      currentUserId: userId,
+      receiverId: widget.receiverId,
+      isActive: true,
+    );
+
     _messageController = TextEditingController();
     _focusNode = FocusNode();
     _focusNode.addListener(() {
@@ -92,15 +106,39 @@ class _UserChatState extends State<UserChat> {
           receiverId: widget.receiverId,
         ),
       );
-      debugPrint("IsMsg send $isMsgSend");
+      context.read<GetTypingStatusCubit>().getTypingStatus(chatId);
+      context.read<GetTypingStatusCubit>().getUnSeenMessageCount(
+        chatId,
+        userId,
+      );
     });
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    typingCubit = context.read<GetTypingStatusCubit>();
+  }
+
+  @override
+  void dispose() {
+    final chatId = Utils.getChatId(widget.receiverId, userId);
+    ChatPresenceManager.setUserActive(
+      chatId: chatId,
+      currentUserId: userId,
+      receiverId: widget.receiverId,
+      isActive: false,
+    );
+    _messageController.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final chatId = Utils.getChatId(widget.receiverId, userId);
     return WillPopScope(
       onWillPop: () async {
-        final chatId = Utils.getChatId(widget.receiverId, userId);
         if (isLongPress) {
           setState(() {
             isLongPress = false;
@@ -131,8 +169,10 @@ class _UserChatState extends State<UserChat> {
           }
 
           return AppBar(
+            automaticallyImplyLeading: true,
             scrolledUnderElevation: 0,
             centerTitle: false,
+
             title: selectedCount > 0
                 ? Text(
                     '$selectedCount selected',
@@ -161,11 +201,46 @@ class _UserChatState extends State<UserChat> {
                         color: AppColors.blackColor,
                       ),
                     ),
-                    subtitle: Text(
-                      "Tap here for more info",
-                      style: context.bodyMedium!.copyWith(
-                        color: AppColors.greyColor,
+                    subtitle: StreamBuilder<UserModel>(
+                      stream: getIt.get<UserServices>().getUser(
+                        widget.receiverId,
                       ),
+                      builder: (context, snapshot) {
+                        if (!snapshot.hasData) {
+                          return Text(
+                            "last seen recently",
+                            style: context.bodyMedium!.copyWith(
+                              color: AppColors.greyColor,
+                            ),
+                          );
+                        }
+
+                        final user = snapshot.data!;
+                        if (user.isOnline == true) {
+                          return Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                height: 15,
+                                width: 15,
+                                decoration: BoxDecoration(
+                                  color: AppColors.greenColor,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Text("Online"),
+                            ],
+                          );
+                        } else {
+                          return Text(
+                            Utils.getLastSeenText(user.lastOnline),
+                            style: context.bodyMedium!.copyWith(
+                              color: AppColors.greyColor,
+                            ),
+                          );
+                        }
+                      },
                     ),
                   ),
             actions: selectedCount > 0
@@ -187,6 +262,7 @@ class _UserChatState extends State<UserChat> {
   }
 
   Widget _getBody(BuildContext context) {
+    final chatId = Utils.getChatId(widget.receiverId, userId);
     return MultiBlocListener(
       listeners: [
         BlocListener<ChatBloc, ChatState>(
@@ -278,6 +354,29 @@ class _UserChatState extends State<UserChat> {
                 },
               ),
             ),
+            StreamBuilder<Map<String, dynamic>>(
+              stream: ChatPresenceManager.listenToChatPresence(chatId),
+              builder: (context, snapshot) {
+                final data = snapshot.data ?? {};
+
+                final isSenderActive = data['isSenderActive'] ?? false;
+                final isReceiverActive = data['isReceiverActive'] ?? false;
+
+                final bothActive = isSenderActive && isReceiverActive;
+
+                if (bothActive) {
+                  context.read<ChatBloc>().chatServices.markMessagesAsSeen(
+                    chatId,
+                    userId,
+                  );
+                }
+
+                return bothActive
+                    ? const Text("Both active in chat")
+                    : const SizedBox.shrink();
+              },
+            ),
+
             BlocBuilder<GetTypingStatusCubit, GetTypingStatusState>(
               builder: (context, state) {
                 final otherTypingUsers = state.typingUserModel
@@ -298,7 +397,6 @@ class _UserChatState extends State<UserChat> {
                 ).onlyPadding(left: 20, bottom: 10);
               },
             ),
-
             Container(
               color: AppColors.whiteColor,
               height: 90,
@@ -320,8 +418,9 @@ class _UserChatState extends State<UserChat> {
                           widget.receiverId,
                           userId,
                         );
-
                         final chatModel = ChatModel(
+                          senderId: userId,
+                          receiverId: widget.receiverId,
                           typingUsers: [
                             TypingUserModel(userId: userId, isTyping: false),
                             TypingUserModel(
@@ -334,6 +433,7 @@ class _UserChatState extends State<UserChat> {
                           lastMessageTime: DateTime.now(),
                         );
                         final messageModel = MessageModel(
+                          isSeen: false,
                           sync: false,
                           lastMessageTime: DateTime.now(),
                           message: _messageController.text,
@@ -346,6 +446,10 @@ class _UserChatState extends State<UserChat> {
                             messageModel: messageModel,
                           ),
                         );
+                        context
+                            .read<GetTypingStatusCubit>()
+                            .getUnSeenMessageCount(chatId, userId);
+
                         _messageController.clear();
                       },
                       isUpdateField: IsUpdateField.messageField,

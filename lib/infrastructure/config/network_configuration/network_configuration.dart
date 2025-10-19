@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:whatsapp_bloc/app_const/app_colors.dart';
+import 'package:whatsapp_bloc/infrastructure/services/user_services/user_services.dart';
 import 'package:whatsapp_bloc/main.dart';
 
 import '../../../app_management/bloc/one_to_one_chat/chat_bloc/chat_bloc.dart';
@@ -44,6 +46,9 @@ class NetWorkConfiguration extends ChangeNotifier {
       networkConfig.updateNetworkStatus(actualConnection);
       debugPrint("Changed variable ${networkConfig.isStreamOnline}");
       userBloc.add(NetworkChangedEvent(isOnline: actualConnection));
+      await NetWorkConfiguration.updateUserNetworkStatus(
+        isOnline: actualConnection,
+      );
       if (actualConnection) {
         debugPrint("Device is online. Syncing data...");
         networkConfig.fetchUserData(userBloc);
@@ -134,5 +139,26 @@ class NetWorkConfiguration extends ChangeNotifier {
     } else {
       await prefs.setStringList(key, updatedList);
     }
+  }
+
+  static Future<void> updateUserNetworkStatus({
+    required bool isOnline,
+    DateTime? dateTime,
+  }) async {
+    final userId = FirebaseAuth.instance.currentUser?.uid;
+
+    if (userId == null) return;
+
+    final userServices = getIt.get<UserServices>();
+    final userModel = await userServices.getUser(userId).first;
+
+    final updatedUser = userModel.copyWith(
+      isOnline: isOnline,
+      lastOnline: dateTime,
+    );
+
+    await userServices.updateUser(updatedUser);
+
+    debugPrint("🔥 Updated user $userId status: $isOnline");
   }
 }

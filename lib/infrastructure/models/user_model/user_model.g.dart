@@ -26,13 +26,14 @@ class UserModelAdapter extends TypeAdapter<UserModel> {
       deviceToken: fields[7] as String?,
       status: fields[8] as bool?,
       lastOnline: fields[9] as DateTime?,
+      isOnline: fields[10] as bool?,
     );
   }
 
   @override
   void write(BinaryWriter writer, UserModel obj) {
     writer
-      ..writeByte(9)
+      ..writeByte(10)
       ..writeByte(1)
       ..write(obj.uId)
       ..writeByte(2)
@@ -50,7 +51,9 @@ class UserModelAdapter extends TypeAdapter<UserModel> {
       ..writeByte(8)
       ..write(obj.status)
       ..writeByte(9)
-      ..write(obj.lastOnline);
+      ..write(obj.lastOnline)
+      ..writeByte(10)
+      ..write(obj.isOnline);
   }
 
   @override

@@ -9,17 +9,23 @@ import '../../../generated/assets.dart';
 class ChatListTile extends StatelessWidget {
   final String? imageUrl;
   final String? userName;
+  final String? time;
   final bool isUserImage;
+  final bool isUnSeen;
   final VoidCallback? onTap;
   final ListTileType listTileType;
+  final int unSeenCount;
 
   const ChatListTile({
     super.key,
     this.imageUrl,
     this.userName,
+    this.time,
     this.isUserImage = false,
     this.onTap,
     this.listTileType = ListTileType.onUserTile,
+    this.unSeenCount = 0,
+    this.isUnSeen = false,
   });
 
   @override
@@ -94,7 +100,15 @@ class ChatListTile extends StatelessWidget {
                         ),
                   title: Text(userName ?? "Unknown"),
                   subtitle: Text("Last message here..."),
-                  trailing: Text("12:00 PM"),
+                  trailing: isUnSeen
+                      ? Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(time ?? "Time"),
+                            Text(unSeenCount.toString()),
+                          ],
+                        )
+                      : Text(time ?? ""),
                 ),
                 Padding(
                   padding: const EdgeInsets.only(left: 90.0),

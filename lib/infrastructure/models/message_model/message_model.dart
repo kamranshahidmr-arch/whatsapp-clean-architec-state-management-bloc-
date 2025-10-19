@@ -45,6 +45,9 @@ class MessageModel extends Equatable {
   @HiveField(9)
   final bool sync;
 
+  @HiveField(10)
+  final bool isSeen;
+
   const MessageModel({
     this.messageId,
     this.senderId,
@@ -55,6 +58,7 @@ class MessageModel extends Equatable {
     this.lastMessageTime,
     this.deletedFor,
     this.sync = false,
+    this.isSeen = false,
   });
 
   MessageModel copyWith({
@@ -67,17 +71,20 @@ class MessageModel extends Equatable {
     DateTime? lastMessageTime,
     List<String>? deletedFor,
     bool? sync,
-  }) => MessageModel(
-    messageId: messageId ?? this.messageId,
-    senderId: senderId ?? this.senderId,
-    receiverId: receiverId ?? this.receiverId,
-    message: message ?? this.message,
-    image: image ?? this.image,
-    audio: audio ?? this.audio,
-    lastMessageTime: lastMessageTime ?? this.lastMessageTime,
-    deletedFor: deletedFor ?? this.deletedFor,
-    sync: sync ?? this.sync,
-  );
+    bool? isSeen,
+  }) =>
+      MessageModel(
+        messageId: messageId ?? this.messageId,
+        senderId: senderId ?? this.senderId,
+        receiverId: receiverId ?? this.receiverId,
+        message: message ?? this.message,
+        image: image ?? this.image,
+        audio: audio ?? this.audio,
+        lastMessageTime: lastMessageTime ?? this.lastMessageTime,
+        deletedFor: deletedFor ?? this.deletedFor,
+        sync: sync ?? this.sync,
+        isSeen: isSeen ?? this.isSeen,
+      );
 
   factory MessageModel.fromJson(Map<String, dynamic> json) => MessageModel(
     messageId: json["messageId"],
@@ -93,6 +100,7 @@ class MessageModel extends Equatable {
         ? List<String>.from(json["deletedFor"])
         : null,
     sync: json["sync"] ?? false,
+    isSeen: json["isSeen"] ?? false,
   );
 
   Map<String, dynamic> toJson(messageId) => {
@@ -105,8 +113,9 @@ class MessageModel extends Equatable {
     "lastMessageTime": lastMessageTime?.toIso8601String(),
     "deletedFor": deletedFor,
     "sync": sync,
+    "isSeen": isSeen,
   };
 
   @override
-  List<Object?> get props => [messageId, sync];
+  List<Object?> get props => [messageId, sync, isSeen];
 }

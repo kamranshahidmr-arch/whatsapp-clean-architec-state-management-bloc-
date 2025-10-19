@@ -22,6 +22,7 @@ import 'app_const/app_strings.dart';
 import 'app_management/bloc/one_to_one_chat/chat_bloc/chat_bloc.dart';
 import 'app_management/bloc/one_to_one_chat/cubits/chat/add_message_list/add_message_list_cubit.dart';
 import 'app_management/bloc/one_to_one_chat/cubits/chat/get_typing_status/get_typing_status_cubit.dart';
+import 'infrastructure/config/life_cycle/app_life_cycle.dart';
 import 'infrastructure/models/chat_model/chat_model.dart';
 import 'infrastructure/models/message_model/message_model.dart';
 import 'infrastructure/models/user_model/user_model.dart';
@@ -50,7 +51,20 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
+  late AppLifecycleHandler lifecycleHandler;
+
   @override
+  void initState() {
+    super.initState();
+    lifecycleHandler = AppLifecycleHandler();
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
+    lifecycleHandler.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final userData = HiveServices.containsKey<String>(
@@ -124,6 +138,7 @@ void getReFactoryClasses() {
   );
   getIt.registerFactory(
     () => ChatBloc(
+      typingCubit: getIt<GetTypingStatusCubit>(),
       chatServices: getIt<ChatServices>(),
       netWorkConfiguration: getIt<NetWorkConfiguration>(),
     ),

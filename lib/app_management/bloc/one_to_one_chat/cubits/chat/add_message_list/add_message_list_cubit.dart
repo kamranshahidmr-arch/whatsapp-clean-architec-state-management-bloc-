@@ -27,7 +27,8 @@ class AddMessageListCubit extends Cubit<AddMessageListState> {
     emit(MessageRemoved(model: updated));
   }
 
-  bool messageContain(MessageModel message) => currentMessages.contains(message);
+  bool messageContain(MessageModel message) =>
+      currentMessages.contains(message);
 
   void clearMessages() {
     emit(MessageRemoved(model: []));
