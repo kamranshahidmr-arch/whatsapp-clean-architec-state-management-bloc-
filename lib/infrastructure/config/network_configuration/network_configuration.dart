@@ -159,6 +159,6 @@ class NetWorkConfiguration extends ChangeNotifier {
 
     await userServices.updateUser(updatedUser);
 
-    debugPrint("🔥 Updated user $userId status: $isOnline");
+    debugPrint(" Updated user $userId status: $isOnline");
   }
 }

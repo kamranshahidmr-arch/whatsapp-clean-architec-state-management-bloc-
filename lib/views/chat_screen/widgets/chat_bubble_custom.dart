@@ -6,6 +6,9 @@ import 'package:whatsapp_bloc/utils/extensions/extensions.dart';
 class ChatBubbleCustom extends StatelessWidget {
   final bool isSender;
   final bool isMessageGreen;
+  final bool isSent;
+  final bool isSeen;
+  final bool isDelivered;
   final String message;
   final VoidCallback? onLongPress;
   final VoidCallback? onPress;
@@ -17,6 +20,9 @@ class ChatBubbleCustom extends StatelessWidget {
     this.onPress,
     required this.message,
     this.isMessageGreen = false,
+    this.isSent = false,
+    this.isSeen = false,
+    this.isDelivered = false,
   });
 
   @override
@@ -32,6 +38,9 @@ class ChatBubbleCustom extends StatelessWidget {
                 ? AppColors.greenColor.withValues(alpha: 0.4)
                 : null,
             child: BubbleSpecialThree(
+              sent: isSent,
+              delivered: isDelivered,
+              seen: isSeen,
               isSender: isSender,
               text: message,
               color: isSender

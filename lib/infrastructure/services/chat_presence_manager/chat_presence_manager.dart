@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:whatsapp_bloc/app_const/app_strings.dart';
 
 class ChatPresenceManager {

@@ -15,7 +15,6 @@ class AppLifecycleHandler with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
   }
 
-
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) async {
     final userId = FirebaseAuth.instance.currentUser?.uid;
@@ -26,13 +25,13 @@ class AppLifecycleHandler with WidgetsBindingObserver {
         if (_wasPaused && userId != null) {
           final isConnected =
               await NetWorkConfiguration.isConnectedToInternet();
+
           await NetWorkConfiguration.updateUserNetworkStatus(
             isOnline: isConnected,
             dateTime: dateTime,
           );
           _wasPaused = false;
         }
-
         break;
 
       case AppLifecycleState.paused:
@@ -43,7 +42,6 @@ class AppLifecycleHandler with WidgetsBindingObserver {
             dateTime: dateTime,
           );
         }
-
         break;
 
       case AppLifecycleState.detached:
@@ -53,6 +51,9 @@ class AppLifecycleHandler with WidgetsBindingObserver {
             dateTime: dateTime,
           );
         }
+        break;
+
+      case AppLifecycleState.hidden:
         break;
 
       default:

@@ -27,13 +27,15 @@ class MessageModelAdapter extends TypeAdapter<MessageModel> {
       deletedFor: (fields[8] as List?)?.cast<String>(),
       sync: fields[9] as bool,
       isSeen: fields[10] as bool,
+      isDeletedFromEveryone: fields[11] as bool,
+      isDelivered: fields[12] as bool,
     );
   }
 
   @override
   void write(BinaryWriter writer, MessageModel obj) {
     writer
-      ..writeByte(10)
+      ..writeByte(12)
       ..writeByte(1)
       ..write(obj.messageId)
       ..writeByte(2)
@@ -53,7 +55,11 @@ class MessageModelAdapter extends TypeAdapter<MessageModel> {
       ..writeByte(9)
       ..write(obj.sync)
       ..writeByte(10)
-      ..write(obj.isSeen);
+      ..write(obj.isSeen)
+      ..writeByte(11)
+      ..write(obj.isDeletedFromEveryone)
+      ..writeByte(12)
+      ..write(obj.isDelivered);
   }
 
   @override

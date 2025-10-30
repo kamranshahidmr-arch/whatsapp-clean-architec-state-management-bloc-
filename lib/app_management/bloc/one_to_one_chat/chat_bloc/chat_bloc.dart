@@ -10,7 +10,6 @@ import 'package:whatsapp_bloc/infrastructure/models/message_model/message_model.
 import 'package:whatsapp_bloc/infrastructure/services/chat_services/chat_services.dart';
 
 import '../../../../infrastructure/models/user_model/user_model.dart';
-import '../../../../main.dart';
 import '../cubits/chat/get_typing_status/get_typing_status_cubit.dart';
 
 part 'chat_event.dart';

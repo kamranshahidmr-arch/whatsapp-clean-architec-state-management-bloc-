@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:whatsapp_bloc/infrastructure/models/user_model/user_model.dart';
 import 'package:whatsapp_bloc/infrastructure/repo/user_repo/user_repository.dart';
 
@@ -57,4 +58,18 @@ class UserServices extends UserRepository {
           }).toList();
         });
   }
+  Stream<bool> getUserStatus(String userId) {
+    return FirebaseFirestore.instance
+        .collection(AppStrings.userCollection)
+        .doc(userId)
+        .snapshots()
+        .map((snapshot) {
+      final data = snapshot.data();
+      if (data == null || data['isOnline'] == null) {
+        return false;
+      }
+      return data['isOnline'] as bool;
+    });
+  }
+
 }

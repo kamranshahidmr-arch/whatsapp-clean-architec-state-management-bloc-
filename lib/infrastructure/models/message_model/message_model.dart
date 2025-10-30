@@ -48,6 +48,12 @@ class MessageModel extends Equatable {
   @HiveField(10)
   final bool isSeen;
 
+  @HiveField(11)
+  final bool isDeletedFromEveryone;
+
+  @HiveField(12)
+  final bool isDelivered;
+
   const MessageModel({
     this.messageId,
     this.senderId,
@@ -59,6 +65,8 @@ class MessageModel extends Equatable {
     this.deletedFor,
     this.sync = false,
     this.isSeen = false,
+    this.isDeletedFromEveryone = false,
+    this.isDelivered = false,
   });
 
   MessageModel copyWith({
@@ -72,6 +80,8 @@ class MessageModel extends Equatable {
     List<String>? deletedFor,
     bool? sync,
     bool? isSeen,
+    bool? isDeletedFromEveryone,
+    bool? isDelivered,
   }) =>
       MessageModel(
         messageId: messageId ?? this.messageId,
@@ -84,6 +94,9 @@ class MessageModel extends Equatable {
         deletedFor: deletedFor ?? this.deletedFor,
         sync: sync ?? this.sync,
         isSeen: isSeen ?? this.isSeen,
+        isDeletedFromEveryone:
+        isDeletedFromEveryone ?? this.isDeletedFromEveryone,
+        isDelivered: isDelivered ?? this.isDelivered,
       );
 
   factory MessageModel.fromJson(Map<String, dynamic> json) => MessageModel(
@@ -101,6 +114,8 @@ class MessageModel extends Equatable {
         : null,
     sync: json["sync"] ?? false,
     isSeen: json["isSeen"] ?? false,
+    isDeletedFromEveryone: json["isDeletedFromEveryone"] ?? false,
+    isDelivered: json["isDelivered"] ?? false,
   );
 
   Map<String, dynamic> toJson(messageId) => {
@@ -114,8 +129,11 @@ class MessageModel extends Equatable {
     "deletedFor": deletedFor,
     "sync": sync,
     "isSeen": isSeen,
+    "isDeletedFromEveryone": isDeletedFromEveryone,
+    "isDelivered": isDelivered,
   };
 
   @override
-  List<Object?> get props => [messageId, sync, isSeen];
+  List<Object?> get props =>
+      [messageId, sync, isSeen, isDeletedFromEveryone, isDelivered];
 }
