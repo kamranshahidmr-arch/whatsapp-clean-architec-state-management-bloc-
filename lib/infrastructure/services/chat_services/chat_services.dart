@@ -182,4 +182,134 @@ class ChatServices extends ChatRepo {
           (event) => ChatModel.fromJson(event.data() as Map<String, dynamic>),
         );
   }
+
+  Future<void> deleteFromEveryone(
+    String chatId,
+    List<MessageModel> selectedMessages,
+  ) async {
+    final batch = FirebaseFirestore.instance.batch();
+
+    for (var message in selectedMessages) {
+      final chatDocRef = FirebaseFirestore.instance
+          .collection(AppStrings.chatCollection)
+          .doc(chatId);
+      final messageDocRef = chatDocRef
+          .collection(AppStrings.messageCollection)
+          .doc(message.messageId);
+
+      batch.update(messageDocRef, {
+        'isDeletedFromEveryone': true,
+        'message': "This message is deleted",
+      });
+      batch.update(chatDocRef, {'lastMessage': "This message is deleted"});
+    }
+
+    await batch.commit();
+  }
+
+  Future<void> makeMessagesDelivered(
+    String chatId,
+    String receiverId,
+    bool isOnline,
+  ) async {
+    final chatDocRef = await FirebaseFirestore.instance
+        .collection(AppStrings.chatCollection)
+        .doc(chatId)
+        .collection(AppStrings.messageCollection)
+        .where('receiverId', isEqualTo: receiverId)
+        .where('isDelivered', isEqualTo: false)
+        .get();
+
+    final batch = FirebaseFirestore.instance.batch();
+    if (isOnline) {
+      debugPrint("User is in if of future $isOnline");
+      for (var message in chatDocRef.docs) {
+        batch.update(message.reference, {'isDelivered': true});
+      }
+    } else {
+      debugPrint("THe user status is in future $isOnline");
+    }
+    await batch.commit();
+  }
+
+  Stream<bool> getUserStatus(String receiverId) {
+    return FirebaseFirestore.instance
+        .collection(AppStrings.userCollection)
+        .doc(receiverId)
+        .snapshots()
+        .map((event) {
+          final data = event.data();
+          debugPrint("The user status is in stream  ${data?['isOnline']}");
+          return data?['isOnline'] as bool;
+        });
+  }
+
+  Stream<List<ChatModel>> getChatDocs() {
+    return FirebaseFirestore.instance
+        .collection(AppStrings.chatCollection)
+        .snapshots()
+        .map(
+          (querySnapShot) => querySnapShot.docs
+              .map(
+                (docSnapShot) => ChatModel.fromJson(
+                  docSnapShot.data() as Map<String, dynamic>,
+                ),
+              )
+              .toList(),
+        );
+  }
+
+  void autoDeliverMessages(String chatId, String receiverId) {
+    FirebaseFirestore.instance
+        .collection(AppStrings.userCollection)
+        .doc(receiverId)
+        .snapshots()
+        .listen((userSnapshot) {
+          final data = userSnapshot.data();
+          final isOnline = data?['isOnline'] ?? false;
+
+          if (isOnline) {
+            debugPrint(
+              "🟢 Receiver $receiverId is online → start delivery listener",
+            );
+            _listenForUndeliveredMessages(chatId, receiverId);
+          } else {
+            debugPrint(
+              "🔴 Receiver $receiverId went offline → stop delivery listener",
+            );
+          }
+        });
+  }
+
+  /// Private helper: listens to undelivered messages and marks them delivered
+  void _listenForUndeliveredMessages(String chatId, String receiverId) {
+    // Avoid duplicate listeners
+
+    FirebaseFirestore.instance
+        .collection(AppStrings.chatCollection)
+        .doc(chatId)
+        .collection(AppStrings.messageCollection)
+        .where('receiverId', isEqualTo: receiverId)
+        .where('isDelivered', isEqualTo: false)
+        .snapshots()
+        .listen((snapshot) async {
+          if (snapshot.docs.isEmpty) return;
+
+          debugPrint(
+            "📦 Found ${snapshot.docs.length} undelivered messages → marking as delivered",
+          );
+
+          final batch = FirebaseFirestore.instance.batch();
+          for (var doc in snapshot.docs) {
+            batch.update(doc.reference, {'isDelivered': true});
+          }
+
+          try {
+            await batch.commit();
+            debugPrint("✅ Messages marked as delivered");
+          } catch (e) {
+            debugPrint("❌ Error updating delivery status: $e");
+          }
+        });
+  }
 }

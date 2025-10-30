@@ -9,6 +9,7 @@ import 'package:whatsapp_bloc/utils/navigation_transitions/navigation_transition
 import 'package:whatsapp_bloc/views/chat_screen/user_chat.dart';
 import 'package:whatsapp_bloc/views/chat_screen/widgets/chat_list_tile.dart';
 
+import '../../infrastructure/services/chat_services/chat_services.dart';
 import '../../utils/Utils/utils.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -71,60 +72,62 @@ class _ChatScreenState extends State<ChatScreen> {
                 }
                 final usersModel = state is UserFetched ? state.users : [];
                 if (usersModel == null) return SizedBox.shrink();
-                return ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: usersModel.length,
-                  itemBuilder: (context, index) {
-                    final eachUser = usersModel[index];
-                    if (eachUser == null) {
-                      return const Text("No user found");
-                    }
+                return StreamBuilder(stream: ChatServices().getChatDocs(), builder: (context, snapshot) {
+                  return ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: usersModel.length,
+                    itemBuilder: (context, index) {
+                      final eachUser = usersModel[index];
+                      if (eachUser == null) {
+                        return const Text("No user found");
+                      }
 
-                    final chatId = Utils.getChatId(
-                      eachUser.uId,
-                      FirebaseAuth.instance.currentUser!.uid,
-                    );
-                    context.read<GetTypingStatusCubit>().getUnSeenMessageCount(
-                      chatId,
-                      FirebaseAuth.instance.currentUser!.uid,
-                    );
-                    final unseenCounts = context
-                        .watch<GetTypingStatusCubit>()
-                        .state
-                        .unseenCounts;
+                      final chatId = Utils.getChatId(
+                        eachUser.uId,
+                        FirebaseAuth.instance.currentUser!.uid,
+                      );
+                      context.read<GetTypingStatusCubit>().getUnSeenMessageCount(
+                        chatId,
+                        FirebaseAuth.instance.currentUser!.uid,
+                      );
+                      final unseenCounts = context
+                          .watch<GetTypingStatusCubit>()
+                          .state
+                          .unseenCounts;
 
-                    final unseenCount = unseenCounts[chatId] ?? 0;
+                      final unseenCount = unseenCounts[chatId] ?? 0;
 
-                    debugPrint(
-                      "Unseen count for ${eachUser.userName} ($chatId) is $unseenCount",
-                    );
+                      debugPrint(
+                        "Unseen count for ${eachUser.userName} ($chatId) is $unseenCount",
+                      );
 
-                    return ChatListTile(
-                      unSeenCount: unseenCount,
-                      isUnSeen: unseenCount > 0,
-                      time: "2:15",
-                      onTap: () {
-                        Utils.routineNaviHelper(
-                          route: NavigationTransitions.slideRight(
-                            UserChat(
-                              userImage: eachUser.userImage != null,
-                              imageUrl: eachUser.userImage,
-                              receiverId: eachUser.uId,
-                              userName: eachUser.userName,
+                      return ChatListTile(
+                        unSeenCount: unseenCount,
+                        isUnSeen: unseenCount > 0,
+                        time: "2:15",
+                        onTap: () {
+                          Utils.routineNaviHelper(
+                            route: NavigationTransitions.slideRight(
+                              UserChat(
+                                userImage: eachUser.userImage != null,
+                                imageUrl: eachUser.userImage,
+                                receiverId: eachUser.uId,
+                                userName: eachUser.userName,
+                              ),
                             ),
-                          ),
-                          context: context,
-                        );
-                        context.read<GetTypingStatusCubit>().setIsActiveChat(
-                          true,
-                        );
-                      },
-                      isUserImage: eachUser.userImage != null,
-                      imageUrl: eachUser.userImage,
-                      userName: eachUser.userName,
-                    );
-                  },
-                );
+                            context: context,
+                          );
+                          context.read<GetTypingStatusCubit>().setIsActiveChat(
+                            true,
+                          );
+                        },
+                        isUserImage: eachUser.userImage != null,
+                        imageUrl: eachUser.userImage,
+                        userName: eachUser.userName,
+                      );
+                    },
+                  );
+                },);
               },
             ),
           ),

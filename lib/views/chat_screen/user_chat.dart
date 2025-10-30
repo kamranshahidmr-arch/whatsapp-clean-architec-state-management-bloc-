@@ -10,6 +10,7 @@ import 'package:whatsapp_bloc/custom_widgets/custom_text_form_field.dart';
 import 'package:whatsapp_bloc/generated/assets.dart';
 import 'package:whatsapp_bloc/infrastructure/models/chat_model/chat_model.dart';
 import 'package:whatsapp_bloc/infrastructure/models/message_model/message_model.dart';
+import 'package:whatsapp_bloc/infrastructure/services/chat_services/chat_services.dart';
 import 'package:whatsapp_bloc/utils/enums/enums.dart';
 import 'package:whatsapp_bloc/utils/extensions/extensions.dart';
 import 'package:whatsapp_bloc/views/chat_screen/widgets/chat_bubble_custom.dart';
@@ -94,6 +95,9 @@ class _UserChatState extends State<UserChat> {
       final prefs = await SharedPreferences.getInstance();
       final lastMessage = prefs.getString('lastMessage');
       final chatId = Utils.getChatId(widget.receiverId, userId);
+      ChatServices().getUserStatus(widget.receiverId).listen((data) {
+        ChatServices().makeMessagesDelivered(chatId, widget.receiverId, data);
+      });
       context.read<ChatBloc>().add(
         FetchMessagesEvent(chatId: chatId, userId: userId),
       );
@@ -156,6 +160,7 @@ class _UserChatState extends State<UserChat> {
   }
 
   PreferredSizeWidget _appBar(BuildContext context) {
+    final chatId = Utils.getChatId(widget.receiverId, userId);
     return PreferredSize(
       preferredSize: const Size.fromHeight(kToolbarHeight),
       child: BlocBuilder<AddMessageListCubit, AddMessageListState>(
@@ -249,7 +254,7 @@ class _UserChatState extends State<UserChat> {
                       icon: const Icon(Icons.delete),
                       onPressed: () {
                         if (selectedCount > 0) {
-                          show(context);
+                          show(context, chatId);
                         }
                       },
                     ),
@@ -298,54 +303,90 @@ class _UserChatState extends State<UserChat> {
                       : <MessageModel>[];
                   return BlocBuilder<AddMessageListCubit, AddMessageListState>(
                     builder: (context, state) {
-                      return ListView.builder(
-                        reverse: true,
-                        itemCount: messages.length,
-                        physics: BouncingScrollPhysics(),
-                        itemBuilder: (context, index) {
-                          final message = messages[index];
-                          final isSender = message.senderId == userId;
-                          final selected = context
-                              .watch<AddMessageListCubit>()
-                              .currentMessages
-                              .contains(message);
-                          return ChatBubbleCustom(
-                            isMessageGreen: selected,
-                            onPress: () {
-                              if (isLongPress) {
-                                final exist = context
-                                    .read<AddMessageListCubit>()
-                                    .messageContain(message);
-                                if (exist) {
-                                  context
-                                      .read<AddMessageListCubit>()
-                                      .removeMessage(message);
+                      return StreamBuilder(
+                        stream: UserServices().getUserStatus(widget.receiverId),
+                        builder: (context, snapshot) {
+                          final isUserOn = snapshot.data;
+
+                          return ListView.builder(
+                            reverse: true,
+                            itemCount: messages.length,
+                            physics: BouncingScrollPhysics(),
+                            itemBuilder: (context, index) {
+                              final message = messages[index];
+                              final isSender = message.senderId == userId;
+                              final selected = context
+                                  .watch<AddMessageListCubit>()
+                                  .currentMessages
+                                  .contains(message);
+
+                              final userIsOn = isUserOn ?? false;
+
+                              bool sent = false;
+                              bool delivered = false;
+                              bool seen = false;
+
+                              if (isSender) {
+                                if (message.message ==
+                                    "This message is deleted") {
+                                  sent = false;
+                                  delivered = false;
+                                  seen = false;
+                                } else if (message.isSeen == true) {
+                                  seen = true;
+                                  delivered = true;
+                                  sent = true;
+                                } else if (userIsOn) {
+                                  delivered = true;
+                                  sent = true;
                                 } else {
-                                  context
-                                      .read<AddMessageListCubit>()
-                                      .addMessage(message);
+                                  sent = true;
                                 }
                               }
-                            },
 
-                            onLongPress: () {
-                              setState(() {
-                                if (!isLongPress) {
-                                  isLongPress = true;
-                                  context
-                                      .read<AddMessageListCubit>()
-                                      .addMessage(message);
-                                } else {
-                                  isLongPress = false;
-                                  context
-                                      .read<AddMessageListCubit>()
-                                      .clearMessages();
-                                }
-                              });
-                            },
+                              return ChatBubbleCustom(
+                                isSeen: seen,
 
-                            isSender: isSender,
-                            message: message.message ?? "hhh",
+                                isSent: sent,
+                                isDelivered: delivered,
+                                isMessageGreen: selected,
+                                onPress: () {
+                                  if (isLongPress) {
+                                    final exist = context
+                                        .read<AddMessageListCubit>()
+                                        .messageContain(message);
+                                    if (exist) {
+                                      context
+                                          .read<AddMessageListCubit>()
+                                          .removeMessage(message);
+                                    } else {
+                                      context
+                                          .read<AddMessageListCubit>()
+                                          .addMessage(message);
+                                    }
+                                  }
+                                },
+
+                                onLongPress: () {
+                                  setState(() {
+                                    if (!isLongPress) {
+                                      isLongPress = true;
+                                      context
+                                          .read<AddMessageListCubit>()
+                                          .addMessage(message);
+                                    } else {
+                                      isLongPress = false;
+                                      context
+                                          .read<AddMessageListCubit>()
+                                          .clearMessages();
+                                    }
+                                  });
+                                },
+
+                                isSender: isSender,
+                                message: message.message ?? "hhh",
+                              );
+                            },
                           );
                         },
                       );
@@ -370,10 +411,7 @@ class _UserChatState extends State<UserChat> {
                     userId,
                   );
                 }
-
-                return bothActive
-                    ? const Text("Both active in chat")
-                    : const SizedBox.shrink();
+                return SizedBox.shrink();
               },
             ),
 
@@ -413,7 +451,7 @@ class _UserChatState extends State<UserChat> {
                       focusNode: _focusNode,
                       isMsgSend: isMsgSend,
                       onDocumentSend: () {},
-                      onMsgSend: () {
+                      onMsgSend: () async {
                         final chatId = Utils.getChatId(
                           widget.receiverId,
                           userId,
@@ -433,6 +471,8 @@ class _UserChatState extends State<UserChat> {
                           lastMessageTime: DateTime.now(),
                         );
                         final messageModel = MessageModel(
+                          isDelivered: false,
+                          isDeletedFromEveryone: false,
                           isSeen: false,
                           sync: false,
                           lastMessageTime: DateTime.now(),
@@ -446,6 +486,18 @@ class _UserChatState extends State<UserChat> {
                             messageModel: messageModel,
                           ),
                         );
+                        await Future.delayed(const Duration(milliseconds: 300));
+                        final isOnline = await ChatServices()
+                            .getUserStatus(widget.receiverId)
+                            .first;
+                        debugPrint("isOnline is $isOnline");
+                        if (isOnline) {
+                          await ChatServices().makeMessagesDelivered(
+                            chatId,
+                            widget.receiverId,
+                            isOnline,
+                          );
+                        }
                         context
                             .read<GetTypingStatusCubit>()
                             .getUnSeenMessageCount(chatId, userId);
@@ -466,7 +518,13 @@ class _UserChatState extends State<UserChat> {
     );
   }
 
-  show(BuildContext context) {
+  show(BuildContext context, String chatId) {
+    final selectedMessages = context
+        .read<AddMessageListCubit>()
+        .currentMessages;
+    final isAllSenderMessages = selectedMessages.every(
+      (msg) => msg.senderId == userId,
+    );
     return showCupertinoModalPopup(
       context: context,
       builder: (context) => CupertinoActionSheet(
@@ -476,9 +534,6 @@ class _UserChatState extends State<UserChat> {
           CupertinoActionSheetAction(
             isDestructiveAction: true,
             onPressed: () {
-              final selectedMessages = context
-                  .read<AddMessageListCubit>()
-                  .currentMessages;
               final chatId = Utils.getChatId(widget.receiverId, userId);
 
               context.read<ChatBloc>().add(
@@ -501,11 +556,21 @@ class _UserChatState extends State<UserChat> {
             ),
           ),
 
-          CupertinoActionSheetAction(
-            isDestructiveAction: true,
-            onPressed: () {},
-            child: const Text("Delete for everyone"),
-          ),
+          if (isAllSenderMessages)
+            CupertinoActionSheetAction(
+              isDestructiveAction: true,
+              onPressed: () {
+                final selectedMessages = context
+                    .read<AddMessageListCubit>()
+                    .currentMessages;
+
+                ChatServices().deleteFromEveryone(chatId, selectedMessages);
+                context.read<AddMessageListCubit>().clearMessages();
+                Navigator.of(context).pop();
+              },
+
+              child: const Text("Delete for everyone"),
+            ),
         ],
         cancelButton: CupertinoActionSheetAction(
           onPressed: () {
